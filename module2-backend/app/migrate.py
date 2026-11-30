@@ -74,7 +74,11 @@ def provision_runtime_role(database_engine=engine):
             else:
                 cursor.execute(sql.SQL("ALTER ROLE {} PASSWORD {}").format(
                     sql.Identifier(role), sql.Literal(password)))
-            cursor.execute(sql.SQL("ALTER ROLE {} NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS").format(sql.Identifier(role)))
+            # Managed Postgres owners (including Neon) cannot alter the
+            # SUPERUSER attribute. Newly created roles are NOSUPERUSER by
+            # default, so harden only the attributes the delegated owner can
+            # manage. Runtime validation still rejects a superuser role.
+            cursor.execute(sql.SQL("ALTER ROLE {} NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS").format(sql.Identifier(role)))
             cursor.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
             cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(sql.Identifier(role)))
             cursor.execute(sql.SQL("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO {}").format(sql.Identifier(role)))
