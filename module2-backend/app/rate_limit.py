@@ -4,11 +4,16 @@ from __future__ import annotations
 
 import os
 import time
+import logging
 from typing import Tuple
 from fastapi import HTTPException
 
 LOGIN_LIMIT = int(os.getenv("LOGIN_RATE_LIMIT", "60"))
 LOGIN_WINDOW_SECONDS = 3600
+REDIS_CONNECT_TIMEOUT_SECONDS = float(os.getenv("REDIS_CONNECT_TIMEOUT_SECONDS", "3"))
+REDIS_SOCKET_TIMEOUT_SECONDS = float(os.getenv("REDIS_SOCKET_TIMEOUT_SECONDS", "3"))
+
+logger = logging.getLogger(__name__)
 
 _memory_hits: dict[str, list[float]] = {}
 _redis = None
@@ -26,8 +31,8 @@ def _get_redis():
             client = redis_lib.Redis.from_url(
                 redis_url,
                 decode_responses=True,
-                socket_connect_timeout=0.15,
-                socket_timeout=0.15,
+                socket_connect_timeout=REDIS_CONNECT_TIMEOUT_SECONDS,
+                socket_timeout=REDIS_SOCKET_TIMEOUT_SECONDS,
             )
         else:
             client = redis_lib.Redis(
@@ -35,12 +40,13 @@ def _get_redis():
                 port=int(os.getenv("REDIS_PORT", "6380")),
                 db=int(os.getenv("REDIS_DB", "0")),
                 decode_responses=True,
-                socket_connect_timeout=0.15,
-                socket_timeout=0.15,
+                socket_connect_timeout=REDIS_CONNECT_TIMEOUT_SECONDS,
+                socket_timeout=REDIS_SOCKET_TIMEOUT_SECONDS,
             )
         client.ping()
         _redis = client
-    except Exception:
+    except Exception as exc:
+        logger.warning("Redis rate-limit connection unavailable: %s", type(exc).__name__)
         _redis = None
     return _redis
 
@@ -68,8 +74,8 @@ def check_rate_limit(key: str, limit: int, window: int) -> Tuple[bool, int]:
             if current > limit:
                 return False, 0
             return True, max(0, limit - current)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("Redis rate-limit operation unavailable: %s", type(exc).__name__)
 
     if os.getenv("RATE_LIMIT_ALLOW_MEMORY", "false").lower() != "true":
         raise HTTPException(status_code=503, detail="Rate limit service unavailable")
