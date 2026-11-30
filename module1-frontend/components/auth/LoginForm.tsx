@@ -2,10 +2,10 @@
 import { useState, type FormEvent } from "react";
 import { GlassCard } from "@/components/check-in/GlassCard";
 import { useAuth } from "./AuthProvider";
-import { isInstructorApp } from "@/lib/appSurface";
+import { useAppSurface } from "@/lib/appSurface";
 export function LoginForm() {
   const { login } = useAuth();
-  const instructorApp = isInstructorApp();
+  const instructorApp = useAppSurface() === "instructor";
   const [register, setRegister] = useState(false);
   const [fullName, setFullName] = useState("");
   const [matriculation, setMatriculation] = useState("");
@@ -21,7 +21,10 @@ export function LoginForm() {
       if (register) {
         const response = await fetch("/api/auth/register", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "X-SAIV-App-Surface": instructorApp ? "instructor" : "student",
+          },
           body: JSON.stringify({ email, password, full_name: fullName, matriculation_number: matriculation.trim().toUpperCase() }),
         });
         const data = await response.json();

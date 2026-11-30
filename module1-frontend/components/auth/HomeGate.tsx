@@ -5,11 +5,11 @@ import { AppShell } from "@/components/auth/AppShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { CheckInWorkflow } from "@/components/check-in/CheckInWorkflow";
 import { InstructorDashboard } from "@/components/instructor/InstructorDashboard";
-import { isInstructorApp } from "@/lib/appSurface";
+import { useAppSurface } from "@/lib/appSurface";
 
 export function HomeGate() {
   const { ready, user } = useAuth();
-  const instructorApp = isInstructorApp();
+  const instructorApp = useAppSurface() === "instructor";
 
   if (!ready) {
     return (

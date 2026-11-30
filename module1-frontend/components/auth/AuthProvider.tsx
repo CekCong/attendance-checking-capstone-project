@@ -17,6 +17,7 @@ import {
   mergeProfile,
   saveStoredProfile,
 } from "@/lib/profileStorage";
+import { browserAppSurface } from "@/lib/appSurface";
 
 const ACCESS_STORAGE_KEY = "saiv_access_token";
 
@@ -43,6 +44,15 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function surfaceHeaders(
+  headers: Record<string, string> = {},
+): Record<string, string> {
+  return {
+    ...headers,
+    "X-SAIV-App-Surface": browserAppSurface(),
+  };
+}
 
 function tokenExpiry(token: string): number {
   try {
@@ -95,6 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         method: "POST",
         credentials: "include",
         cache: "no-store",
+        headers: surfaceHeaders(),
       });
       if (!response.ok) throw new Error("Session refresh failed");
       const data = await response.json();
@@ -137,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await fetch("/api/auth/login", {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: surfaceHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ email, password, role }),
       });
       if (!response.ok) {
@@ -160,7 +171,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const response = await fetch("/api/auth/logout", {
       method: "POST",
       credentials: "include",
-      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      headers: surfaceHeaders(
+        accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+      ),
     });
     if (!response.ok)
       throw new Error(
@@ -198,7 +211,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       generation.current += 1;
       clearSession();
       // The backend already revoked every session; this also clears the cookie.
-      await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {});
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+        headers: surfaceHeaders(),
+      }).catch(() => {});
     },
     [accessToken, clearSession],
   );
@@ -210,7 +227,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     generation.current += 1;
     clearSession();
-    await fetch("/api/auth/logout", { method: "POST", credentials: "include" }).catch(() => {});
+    await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      headers: surfaceHeaders(),
+    }).catch(() => {});
   }, [accessToken, clearSession]);
 
   const value = useMemo(

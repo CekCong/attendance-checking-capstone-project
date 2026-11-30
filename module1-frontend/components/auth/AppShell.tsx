@@ -4,16 +4,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ROLE_LABELS } from "@/lib/authTypes";
+import { useAppSurface } from "@/lib/appSurface";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
+  const instructorApp = useAppSurface() === "instructor";
 
   if (!user) return <>{children}</>;
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between gap-4 px-4 py-4 sm:px-8">
-        <Link href="/" className="block">
+        <Link href={instructorApp ? "/instructor" : "/"} className="block">
           <p className="font-display text-lg font-semibold text-white">SAIV</p>
           <p className="text-xs uppercase tracking-[0.18em] text-white/60">
             {ROLE_LABELS[user.role]}
@@ -21,7 +23,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         <div className="flex items-center gap-2 sm:gap-3">
           <Link
-            href="/profile"
+            href={instructorApp ? "/instructor/profile" : "/profile"}
             className="rounded-xl border border-white/30 bg-white/10 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/20"
           >
             Profile

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 type Row = { matriculation_number: string; name: string | null; status: "pending" | "enroll" | "already_enrolled" | "blocked" };
 type Preview = { total: number; duplicates: number; enrolled: number; already_enrolled: number; pending: number; items: Row[] };
 const labels = { pending: "Pending signup / number link", enroll: "Ready to enroll", already_enrolled: "Enrolled", blocked: "Account unavailable" };

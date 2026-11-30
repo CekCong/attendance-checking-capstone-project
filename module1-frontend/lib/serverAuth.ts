@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { isInstructorApp } from "./appSurface";
 
 const REFRESH_COOKIE = "refresh_token";
 // Server-only address: Docker uses http://backend:8000, browsers never see it.
@@ -10,6 +9,8 @@ export async function forwardAuth(
   request: Request,
   action: "login" | "refresh" | "logout" | "register",
 ) {
+  const instructorApp =
+    request.headers.get("x-saiv-app-surface") === "instructor";
   const origin = request.headers.get("origin");
   const url = new URL(request.url);
   // Next may normalize request.url to its container address. Host retains the
@@ -42,7 +43,7 @@ export async function forwardAuth(
     body = { email: input.email.trim(), password: input.password };
     if (action === "register") {
       if (
-        isInstructorApp() ||
+        instructorApp ||
         typeof input.full_name !== "string" ||
         !input.full_name.trim()
       ) {
@@ -96,7 +97,7 @@ export async function forwardAuth(
       response = NextResponse.json(data, { status: upstream.status });
     } else if (
       action !== "logout" &&
-      isInstructorApp() &&
+      instructorApp &&
       !["instructor", "admin"].includes(data.user?.role)
     ) {
       response = NextResponse.json(

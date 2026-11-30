@@ -6,7 +6,7 @@ import { CALENDAR_TIMEZONE, parseSessionDate, timeLabel } from "@/lib/calendar";
 import { updateBackendSessionStatus, type BackendSession } from "@/lib/instructorApi";
 import { DeleteCourseControl, type Deletion } from "./DeleteCourseControl";
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const API = process.env.NEXT_PUBLIC_API_URL ?? "";
 type Invitation = { open: boolean; session_id: string; demo_mode?: boolean; biometric_demo_mode?: boolean; reason?: "upcoming" | "ended" | "closed" | "cancelled" | "expired" | "not_open"; passcode?: string; expires_at?: string; join_url?: string; qr_svg?: string };
 type Props = { lesson: BackendSession | null; accessToken: string | null; onChanged: (lesson: BackendSession) => void; onDeleted: (deletion: Deletion) => void };
 
